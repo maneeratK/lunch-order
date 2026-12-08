@@ -108,8 +108,11 @@ function amount(x) {
 function post(action, data) {
   var body = Object.assign({ action: action, idToken: state.idToken, userId: state.userId, displayName: state.displayName }, data || {});
   // text/plain keeps this a "simple" request: Apps Script web apps cannot answer a CORS preflight
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
+  // never leave a button waiting for ever: give up after 30 s and let the caller show its error
+  var ctl = window.AbortController ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : 0;
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { clearTimeout(timer); return r.json(); })
     .then(function (res) {
       if (!res.ok && res.code === 'LOGIN' && LIFF_ID) { liff.logout(); liff.login({ redirectUri: location.href }); }
       return res;
@@ -294,14 +297,15 @@ function renderMine() {
       $('xNo').onclick = function () { $('modal').innerHTML = ''; };
       $('xOk').onclick = function () {
         $('xOk').disabled = $('xNo').disabled = true;
+        $('xOk').textContent = 'กำลังยกเลิก…';
         post('cancel', { id: x.id }).then(function (r) {
-          if (!r.ok) { $('xErr').textContent = r.error; $('xOk').disabled = $('xNo').disabled = false; return; }
+          if (!r.ok) { $('xErr').textContent = r.error; $('xOk').disabled = $('xNo').disabled = false; $('xOk').textContent = 'ยกเลิกการลา'; return; }
           state.me.mine = r.mine; state.me.used = r.used;
           if (r.notRemoved && r.notRemoved.length) {
             $('modal').innerHTML = '<div class="shade"><div class="box"><h3>ยกเลิกแล้ว</h3><div class="warn">บางช่องถูกแก้ด้วยมือไปแล้ว ระบบจึงไม่ได้ลบให้: ' + esc(r.notRemoved.join(', ')) + ' กรุณาตรวจในไฟล์</div><button class="btn" id="xClose">ปิด</button></div></div>';
             $('xClose').onclick = function () { $('modal').innerHTML = ''; render(); };
           } else { $('modal').innerHTML = ''; render(); }
-        }).catch(function () { $('xErr').textContent = 'เชื่อมต่อไม่ได้ กรุณาลองใหม่'; $('xOk').disabled = $('xNo').disabled = false; });
+        }).catch(function () { $('xErr').textContent = 'เชื่อมต่อไม่ได้ หรือใช้เวลานานเกินไป กรุณาปิดแล้วเปิดหน้านี้ใหม่เพื่อดูว่ายกเลิกไปแล้วหรือยัง'; $('xOk').disabled = $('xNo').disabled = false; $('xOk').textContent = 'ยกเลิกการลา'; });
       };
     };
   });
