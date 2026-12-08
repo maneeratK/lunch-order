@@ -337,8 +337,7 @@ function showDone(res) {
   var s = res.saved[0];
   openModal('<div class="center">' + CHECK.replace(/"22"/g, '"56"').replace('2.4', '2') + '<h3>สั่งอาหารเรียบร้อย</h3><p>บันทึกลงรายการสั่งของวันนี้แล้ว</p></div>' +
     '<div class="sum"><span>' + esc(s.food) + '</span><b>' + esc(s.price) + ' บาท</b></div>' +
-    '<button class="btn" id="closeBtn">ปิดหน้านี้</button><button class="btn ghost" id="moreBtn">สั่งเพิ่ม</button>');
-  $('moreBtn').onclick = closeModal;
+    '<button class="btn" id="closeBtn">ปิดหน้านี้</button>');
   $('closeBtn').onclick = function () { if (LIFF_ID && liff.isInClient()) liff.closeWindow(); else closeModal(); };
   // a copy of the order in the chat, sent as the customer's own message (free; needs the chat_message.write scope)
   if (LIFF_ID && liff.isInClient()) {
