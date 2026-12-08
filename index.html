@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สั่งข้าวกลางวัน</title>
 <style>
-  :root { --p: #D9480F; --p-soft: #FFF0E5; --p-dark: #A6360A; --p-tint: #FFE1CC; --ink: #1F1A17; --muted: #665D57; --line: #D6CEC8; --bg: #FAF6F2; --dim: #EFE9E4; --red: #B3261E; }
+  :root { --p: #C62828; --p-soft: #FDECEC; --p-dark: #9B1C1C; --p-tint: #FFD9D9; --ink: #1F1A17; --muted: #665D57; --line: #D6CEC8; --bg: #FAF6F2; --dim: #EFE9E4; --red: #B3261E; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 16px/1.45 "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
@@ -185,7 +185,7 @@ function total() {
   return addonsFor(group().kind).reduce(function (s, a) { return s + (state.sel.addons.indexOf(a.n) >= 0 ? a.p : 0); }, it.p);
 }
 
-var CHECK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D9480F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7.5 12.5l3 3 6-6.5"></path></svg>';
+var CHECK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7.5 12.5l3 3 6-6.5"></path></svg>';
 
 // dishes still matching the choices so far, with their index inside the group
 function pool() {
