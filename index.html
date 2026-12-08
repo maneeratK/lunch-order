@@ -47,6 +47,9 @@
   .chip.on, .rowb.on { border-color: var(--p); background: var(--p-soft); }
   .chip.on { color: var(--p-dark); font-weight: 600; }
   .chip:active, .rowb:active { background: var(--p-soft); }
+  .chip:disabled { background: var(--dim); border-color: var(--dim); color: #8A817B; cursor: default; }
+  .chip:disabled small { color: #8A817B; }
+  .cap { font-size: 13px; color: var(--muted); }
   .rows { display: flex; flex-direction: column; gap: 6px; }
   .rowb { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font-size: 15px; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
   .rowb span:last-child { flex: none; font-weight: 600; }
@@ -225,7 +228,7 @@ function steps() {
     }).join('') + '</div>';
   } });
   if (!g || addonsFor(g.kind).length) list.push({ key: 'addon', title: 'เพิ่มเติม', hint: 'ไม่บังคับ เลือกได้หลายอย่าง', last: true, body: function () {
-    return '<div class="grid">' + addonsFor(g.kind).map(function (a) {
+    return (m.max ? '<small class="cap" id="cap"></small>' : '') + '<div class="grid">' + addonsFor(g.kind).map(function (a) {
       return chip('addon', a.n, a.n, s.addons.indexOf(a.n) >= 0, a.p ? '+' + a.p : 'ฟรี');
     }).join('') + '</div>';
   } });
@@ -260,7 +263,22 @@ function render() {
   updateFoot();
 }
 
+// an add-on that would take the dish over the price limit cannot be ticked
+function capAddons() {
+  var max = state.menu && state.menu.max, it = chosen();
+  if (!max || !it) return;
+  var now = total(), blocked = false;
+  Array.prototype.forEach.call(document.querySelectorAll('#active [data-k=addon]'), function (b) {
+    var a = state.menu.addons.filter(function (x) { return x.n === b.dataset.v; })[0];
+    var off = state.sel.addons.indexOf(b.dataset.v) < 0 && a && now + a.p > max;
+    b.disabled = off; blocked = blocked || off;
+  });
+  var cap = $('cap');
+  if (cap) cap.textContent = blocked ? 'ราคารวมต่อรายการต้องไม่เกิน ' + max + ' บาท ตัวเลือกที่ทำให้เกินจึงเลือกไม่ได้' : 'ราคารวมต่อรายการไม่เกิน ' + max + ' บาท';
+}
+
 function updateFoot() {
+  capAddons();
   var it = chosen(), html = '';
   var names = it ? [it.n].concat(addonsFor(group().kind).filter(function (a) { return state.sel.addons.indexOf(a.n) >= 0; }).map(function (a) { return a.n; })).join(' + ') : '';
   if (state.note && state.bad) html = '<span class="bad">' + esc(state.note) + '</span>' + (it ? '' : '<span class="none">กรุณาเลือกเมนูใหม่</span>');
@@ -268,11 +286,11 @@ function updateFoot() {
   if (it) html += '<span class="nm">' + esc(names) + '</span><span>รวม <b>' + total() + ' บาท</b></span>';
   else if (!state.note) html += '<span class="none">ยังไม่ได้เลือก</span>';
   $('picked').innerHTML = html;
-  $('send').disabled = !it || state.sending;
+  $('send').disabled = !it || state.sending || (state.menu.max && total() > state.menu.max);
 }
 
 $('form').onclick = function (e) {
-  var el = e.target.closest('button'); if (!el || state.sending) return;
+  var el = e.target.closest('button'); if (!el || el.disabled || state.sending) return;
   var s = state.sel, k = el.dataset.k, v = el.dataset.v;
   state.note = ''; state.bad = false;
   if (el.dataset.open) { state.open = el.dataset.open; }
@@ -307,7 +325,7 @@ $('send').onclick = function () {
     if (!res.ok) {
       state.note = res.error || 'บันทึกไม่สำเร็จ'; state.bad = true;
       if (res.code === 'EMAIL') askEmail(true);
-      if (res.code === 'MENU') reloadMenu();
+      if (res.code === 'MENU' || res.code === 'PRICE') reloadMenu();
       updateFoot(); return;
     }
     state.sel = { group: -1, type: '', noodle: '', item: -1, addons: [] }; state.open = ''; state.note = '';
