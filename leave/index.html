@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ลางาน</title>
+<style>
+  :root { --p: #C62828; --p-soft: #FDECEC; --p-dark: #9B1C1C; --p-tint: #FFD9D9; --ink: #1F1A17; --muted: #665D57; --line: #D6CEC8; --bg: #FAF6F2; --dim: #EFE9E4; --red: #B3261E; --ok: #1A7F37; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.45 "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif; padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { background: var(--p); color: #fff; }
+  header .wrap { padding: 16px 20px 0; }
+  header small { display: block; font-size: 13px; color: var(--p-tint); }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .tabs { display: flex; margin-top: 10px; }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--p-tint); padding: 10px 4px 9px; font-size: 15px; border-bottom: 3px solid transparent; }
+  .tabs button.on { color: #fff; font-weight: 700; border-bottom-color: #fff; }
+  main { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #fff; border: 1px solid #E3DCD6; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .cap { font-size: 14px; font-weight: 600; }
+  .grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chip { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font-size: 15px; line-height: 1.25; padding: 6px; }
+  .chip.on { border-color: var(--p); background: var(--p-soft); color: var(--p-dark); font-weight: 600; }
+  .two { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  .two label, .one label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field { width: 100%; height: 50px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; outline: none; font-size: 16px; background: #fff; }
+  .field:focus { border-color: var(--p); }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #fff; border-top: 1px solid #E3DCD6; box-shadow: 0 -4px 14px rgba(0,0,0,.06); }
+  .foot .wrap { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+  .err { color: var(--red); font-size: 14px; }
+  .btn { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--p); color: #fff; font-size: 16px; font-weight: 700; }
+  .btn.ghost { background: #fff; color: var(--p-dark); border: 1.5px solid var(--p); }
+  .btn.small { width: auto; height: 40px; padding: 0 16px; font-size: 14px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .shade { position: fixed; inset: 0; z-index: 10; background: rgba(30, 20, 12, .55); display: flex; align-items: flex-end; justify-content: center; }
+  .box { width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+  .box h3 { margin: 0; font-size: 20px; font-weight: 700; }
+  .box p { margin: 0; color: var(--muted); font-size: 14px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #EFE9E4; font-size: 15px; }
+  .kv span:first-child { color: var(--muted); flex: none; }
+  .kv b { text-align: right; }
+  .warn { background: #FFF8E6; color: #7A5B00; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .good { color: var(--ok); font-weight: 700; }
+  .item { display: flex; align-items: center; gap: 10px; }
+  .item .v { flex: 1; min-width: 0; }
+  .item .v small { display: block; color: var(--muted); font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap">
+</head>
+<body>
+
+<header><div class="wrap">
+  <small>ลางาน</small>
+  <h1 id="title">กำลังโหลด…</h1>
+  <div class="tabs">
+    <button data-tab="new" class="on">ขอลา</button>
+    <button data-tab="mine">ใบลาของฉัน</button>
+    <button data-tab="used">วันลาที่ใช้ไป</button>
+  </div>
+</div></header>
+
+<main class="wrap" id="main"><div class="empty">กำลังโหลด…</div></main>
+
+<div class="foot" id="foot" hidden><div class="wrap">
+  <div class="err" id="err" hidden></div>
+  <button class="btn" id="next">ตรวจสอบก่อนบันทึก</button>
+</div></div>
+
+<div id="modal"></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ---- settings ----
+var API_URL = 'https://script.google.com/macros/s/AKfycbw0UXUI5Agi5Ja9JBE18AnihFBvRNgQuWeZurFJcKhvRTg-GlpsokzIAtjSOyoNnxdBRA/exec';   // Apps Script web app of the leave backend
+var LIFF_ID = '2013053865-RTEsJsH9';   // same LIFF app as the lunch page; this page is opened as <LIFF URL>/leave/
+
+var state = { me: null, tab: 'new', form: { type: '', from: '', to: '', mode: 'full', hours: 2, note: '' }, idToken: '', userId: '', displayName: '', busy: false };
+var $ = function (id) { return document.getElementById(id); };
+var MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+var DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+function thaiDate(iso) {
+  var p = iso.split('-');
+  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  return DOW[d.getUTCDay()] + ' ' + (+p[2]) + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0];
+}
+function rangeText(from, to) { return from === to ? thaiDate(from) : thaiDate(from) + ' – ' + thaiDate(to); }
+function amount(x) {
+  if (x.mode === 'half') return 'ครึ่งวัน';
+  if (x.mode === 'hours') return x.hours + ' ชม.';
+  return (Math.round(x.total * 100) / 100) + ' วัน';
+}
+
+// ---- server ----
+function post(action, data) {
+  var body = Object.assign({ action: action, idToken: state.idToken, userId: state.userId, displayName: state.displayName }, data || {});
+  // text/plain keeps this a "simple" request: Apps Script web apps cannot answer a CORS preflight
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok && res.code === 'LOGIN' && LIFF_ID) { liff.logout(); liff.login({ redirectUri: location.href }); }
+      return res;
+    });
+}
+
+// ---- start ----
+function start() {
+  if (!API_URL) { $('main').innerHTML = '<div class="empty">ยังไม่ได้ตั้งค่า API_URL</div>'; return; }
+  var login;
+  if (LIFF_ID) {
+    login = liff.init({ liffId: LIFF_ID }).then(function () {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(function () {}); }
+      state.idToken = liff.getIDToken() || '';
+      var p = liff.getDecodedIDToken() || {};
+      state.userId = p.sub || ''; state.displayName = p.name || '';
+    });
+  } else {
+    // no LIFF: local preview only (the server accepts this only while its LOGIN_CHANNEL_ID is blank)
+    state.userId = localStorage.getItem('dev_user') || 'dev-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('dev_user', state.userId);
+    state.displayName = 'ทดสอบ';
+    login = Promise.resolve();
+  }
+  login.then(function () { return post('me'); }).then(function (res) {
+    if (!res.ok) { $('main').innerHTML = '<div class="empty">' + esc(res.error) + '</div>'; return; }
+    state.me = res;
+    state.form.from = state.form.to = res.today;
+    var want = new URLSearchParams(location.search).get('tab');
+    if (want === 'mine' || want === 'used') state.tab = want;
+    if (!res.name) askName(); else render();
+  }).catch(function () { $('main').innerHTML = '<div class="empty">เชื่อมต่อไม่ได้ กรุณาลองใหม่</div>'; });
+}
+
+// ---- first visit: pick your name from the sheet's list ----
+function askName() {
+  $('title').textContent = 'ยินดีต้อนรับ';
+  $('main').innerHTML = '';
+  var names = state.me.names || [];
+  $('modal').innerHTML = '<div class="shade"><div class="box"><h3>คุณคือใคร</h3>' +
+    '<p>เลือกชื่อของคุณตามที่อยู่ในไฟล์ Leave Plan เลือกครั้งเดียว ถ้าเลือกผิดต้องแจ้งผู้ดูแลให้แก้</p>' +
+    (names.length ? '<select class="field" id="nameSel"><option value="">เลือกชื่อ</option>' + names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>'
+      : '<div class="warn">ไม่มีชื่อว่างให้เลือก กรุณาแจ้งผู้ดูแล</div>') +
+    '<div class="err" id="nameErr"></div><button class="btn" id="nameOk"' + (names.length ? '' : ' disabled') + '>ยืนยัน</button></div></div>';
+  $('nameOk').onclick = function () {
+    var name = $('nameSel').value;
+    if (!name) { $('nameErr').textContent = 'กรุณาเลือกชื่อ'; return; }
+    this.disabled = true;
+    post('register', { name: name }).then(function (res) {
+      if (!res.ok) { $('nameErr').textContent = res.error; $('nameOk').disabled = false; return; }
+      state.me = res; $('modal').innerHTML = ''; render();
+    });
+  };
+}
+
+// ---- screens ----
+function render() {
+  $('title').textContent = 'คุณ' + state.me.name;
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.className = b.dataset.tab === state.tab ? 'on' : ''; });
+  $('foot').hidden = state.tab !== 'new';
+  if (state.tab === 'new') renderForm();
+  else if (state.tab === 'mine') renderMine();
+  else renderUsed();
+}
+
+function renderForm() {
+  var f = state.form;
+  var back = new Date(Date.parse(state.me.today) - state.me.maxBackDays * 86400000).toISOString().slice(0, 10);
+  var hours = [];
+  for (var h = 0.5; h < state.me.hoursPerDay; h += 0.5) hours.push(h);
+  var single = f.mode !== 'full';
+  $('main').innerHTML =
+    '<div class="card"><div class="cap">ประเภทการลา</div><div class="grid">' +
+      state.me.types.map(function (t) { return '<button class="chip' + (f.type === t ? ' on' : '') + '" data-type="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
+    '</div></div>' +
+    '<div class="card"><div class="cap">ระยะเวลา</div><div class="grid">' +
+      [['full', 'เต็มวัน'], ['half', 'ครึ่งวัน'], ['hours', 'เป็นชั่วโมง']].map(function (m) { return '<button class="chip' + (f.mode === m[0] ? ' on' : '') + '" data-mode="' + m[0] + '">' + m[1] + '</button>'; }).join('') +
+    '</div>' +
+    (f.mode === 'hours' ? '<div class="one"><label>จำนวนชั่วโมง</label><select class="field" id="hours">' + hours.map(function (h) { return '<option' + (h === Number(f.hours) ? ' selected' : '') + '>' + h + '</option>'; }).join('') + '</select></div>' : '') +
+    '</div>' +
+    '<div class="card"><div class="cap">วันที่ลา</div><div class="' + (single ? 'one' : 'two') + '">' +
+      '<div><label>' + (single ? 'วันที่' : 'ตั้งแต่') + '</label><input class="field" type="date" id="from" min="' + back + '" value="' + f.from + '"></div>' +
+      (single ? '' : '<div><label>ถึง</label><input class="field" type="date" id="to" min="' + back + '" value="' + f.to + '"></div>') +
+    '</div></div>' +
+    '<div class="card"><div class="cap">หมายเหตุ (ไม่บังคับ)</div><input class="field" id="note" maxlength="60" placeholder="เช่น ยกยอดจากปีที่แล้ว" value="' + esc(f.note) + '"></div>';
+
+  document.querySelectorAll('[data-type]').forEach(function (b) { b.onclick = function () { f.type = b.dataset.type; keep(); renderForm(); }; });
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { keep(); f.mode = b.dataset.mode; if (f.mode !== 'full') f.to = f.from; renderForm(); }; });
+  $('from').onchange = function () { f.from = this.value; if (single || f.to < f.from) { f.to = f.from; if ($('to')) $('to').value = f.to; } };
+  if ($('to')) $('to').onchange = function () { f.to = this.value; };
+  showErr('');
+}
+// copy what is typed into state before the form is redrawn
+function keep() {
+  var f = state.form;
+  if ($('from')) f.from = $('from').value || f.from;
+  if ($('to')) f.to = $('to').value || f.to;
+  if ($('hours')) f.hours = Number($('hours').value);
+  if ($('note')) f.note = $('note').value;
+}
+function showErr(text) { $('err').textContent = text; $('err').hidden = !text; }
+
+function check() {
+  keep();
+  var f = state.form;
+  if (!f.type) return showErr('กรุณาเลือกประเภทการลา');
+  if (!f.from) return showErr('กรุณาเลือกวันที่');
+  showErr('');
+  var req = { type: f.type, from: f.from, to: f.mode === 'full' ? (f.to || f.from) : f.from, mode: f.mode, hours: f.hours, note: f.note };
+  setBusy(true, 'กำลังตรวจสอบ…');
+  post('request', Object.assign({ dry: true }, req)).then(function (res) {
+    setBusy(false);
+    if (!res.ok) return showErr(res.error);
+    confirmBox(res, req);
+  }).catch(function () { setBusy(false); showErr('เชื่อมต่อไม่ได้ กรุณาลองใหม่'); });
+}
+function setBusy(on, text) {
+  state.busy = on;
+  $('next').disabled = on;
+  $('next').textContent = on ? text : 'ตรวจสอบก่อนบันทึก';
+}
+
+function confirmBox(res, req) {
+  $('modal').innerHTML = '<div class="shade"><div class="box"><h3>ยืนยันการลา</h3>' +
+    '<div><div class="kv"><span>ชื่อ</span><b>' + esc(res.name) + '</b></div>' +
+    '<div class="kv"><span>ประเภท</span><b>' + esc(res.type) + '</b></div>' +
+    '<div class="kv"><span>วันที่</span><b>' + res.days.map(thaiDate).map(esc).join('<br>') + '</b></div>' +
+    '<div class="kv"><span>รวม</span><b>' + esc(amount(res)) + '</b></div>' +
+    (res.note ? '<div class="kv"><span>หมายเหตุ</span><b>' + esc(res.note) + '</b></div>' : '') + '</div>' +
+    (res.skipped.length ? '<div class="warn">ไม่นับวันหยุด: ' + res.skipped.map(function (s) { return esc(thaiDate(s.date)) + ' (' + esc(s.why) + ')'; }).join(', ') + '</div>' : '') +
+    '<p>จะบันทึกลงไฟล์ Leave Plan ว่า "' + esc(res.line) + '"</p>' +
+    '<div class="err" id="cErr"></div>' +
+    '<button class="btn" id="cOk">ยืนยัน บันทึกเลย</button><button class="btn ghost" id="cNo">แก้ไข</button></div></div>';
+  $('cNo').onclick = function () { $('modal').innerHTML = ''; };
+  $('cOk').onclick = function () {
+    $('cOk').disabled = $('cNo').disabled = true;
+    $('cOk').textContent = 'กำลังบันทึก…';
+    post('request', req).then(function (r) {
+      if (!r.ok) { $('cErr').textContent = r.error; $('cOk').disabled = $('cNo').disabled = false; $('cOk').textContent = 'ยืนยัน บันทึกเลย'; return; }
+      state.me.mine = r.mine; state.me.used = r.used;
+      state.form.note = '';
+      doneBox(r);
+    }).catch(function () { $('cErr').textContent = 'เชื่อมต่อไม่ได้ กรุณาตรวจในแท็บ "ใบลาของฉัน" ก่อนกดซ้ำ'; $('cOk').disabled = $('cNo').disabled = false; $('cOk').textContent = 'ยืนยัน บันทึกเลย'; });
+  };
+}
+
+function doneBox(r) {
+  var text = 'ลางาน: ' + r.line + '\n' + rangeText(r.days[0], r.days[r.days.length - 1]) + ' รวม ' + amount(r);
+  if (LIFF_ID && liff.isInClient()) liff.sendMessages([{ type: 'text', text: text }]).catch(function () {});
+  $('modal').innerHTML = '<div class="shade"><div class="box"><h3 class="good">บันทึกแล้ว</h3>' +
+    '<p>' + esc(r.line) + '<br>' + esc(rangeText(r.days[0], r.days[r.days.length - 1])) + ' รวม ' + esc(amount(r)) + '</p>' +
+    '<button class="btn" id="dClose">ปิด</button><button class="btn ghost" id="dMine">ดูใบลาของฉัน</button></div></div>';
+  $('dClose').onclick = function () { if (LIFF_ID && liff.isInClient()) liff.closeWindow(); else { $('modal').innerHTML = ''; render(); } };
+  $('dMine').onclick = function () { $('modal').innerHTML = ''; state.tab = 'mine'; render(); };
+}
+
+function renderMine() {
+  var list = state.me.mine || [];
+  if (!list.length) { $('main').innerHTML = '<div class="empty">ยังไม่มีรายการลาที่กำลังจะถึง</div>'; return; }
+  $('main').innerHTML = list.map(function (x) {
+    return '<div class="card"><div class="item"><div class="v"><b>' + esc(x.type) + ' · ' + esc(amount(x)) + '</b>' +
+      '<small>' + esc(rangeText(x.from, x.to)) + (x.note ? ' · ' + esc(x.note) : '') + '</small></div>' +
+      '<button class="btn ghost small" data-cancel="' + esc(x.id) + '">ยกเลิก</button></div></div>';
+  }).join('');
+  document.querySelectorAll('[data-cancel]').forEach(function (b) {
+    b.onclick = function () {
+      var x = list.filter(function (i) { return i.id === b.dataset.cancel; })[0];
+      $('modal').innerHTML = '<div class="shade"><div class="box"><h3>ยกเลิกการลานี้?</h3>' +
+        '<p>' + esc(x.type) + ' · ' + esc(rangeText(x.from, x.to)) + '<br>ระบบจะลบชื่อคุณออกจากวันดังกล่าวในไฟล์ Leave Plan</p>' +
+        '<div class="err" id="xErr"></div><button class="btn" id="xOk">ยกเลิกการลา</button><button class="btn ghost" id="xNo">ไม่ยกเลิก</button></div></div>';
+      $('xNo').onclick = function () { $('modal').innerHTML = ''; };
+      $('xOk').onclick = function () {
+        $('xOk').disabled = $('xNo').disabled = true;
+        post('cancel', { id: x.id }).then(function (r) {
+          if (!r.ok) { $('xErr').textContent = r.error; $('xOk').disabled = $('xNo').disabled = false; return; }
+          state.me.mine = r.mine; state.me.used = r.used;
+          if (r.notRemoved && r.notRemoved.length) {
+            $('modal').innerHTML = '<div class="shade"><div class="box"><h3>ยกเลิกแล้ว</h3><div class="warn">บางช่องถูกแก้ด้วยมือไปแล้ว ระบบจึงไม่ได้ลบให้: ' + esc(r.notRemoved.join(', ')) + ' กรุณาตรวจในไฟล์</div><button class="btn" id="xClose">ปิด</button></div></div>';
+            $('xClose').onclick = function () { $('modal').innerHTML = ''; render(); };
+          } else { $('modal').innerHTML = ''; render(); }
+        }).catch(function () { $('xErr').textContent = 'เชื่อมต่อไม่ได้ กรุณาลองใหม่'; $('xOk').disabled = $('xNo').disabled = false; });
+      };
+    };
+  });
+}
+
+function renderUsed() {
+  var u = state.me.used;
+  if (!u) { $('main').innerHTML = '<div class="empty">ไม่พบข้อมูลสรุปของปีนี้</div>'; return; }
+  $('main').innerHTML = '<div class="card"><div class="cap">วันลาที่ใช้ไป ปี ' + esc(u.year) + '</div><div>' +
+    u.rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + esc(r.days) + ' วัน</b></div>'; }).join('') +
+    '</div><div style="font-size:13px;color:var(--muted)">ตัวเลขมาจากตารางสรุปในไฟล์ Leave Plan (8 ชั่วโมง = 1 วัน)</div></div>';
+}
+
+document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { if (!state.me || !state.me.name) return; keep(); state.tab = b.dataset.tab; render(); }; });
+$('next').onclick = function () { if (!state.busy) check(); };
+start();
+</script>
+</body>
+</html>
