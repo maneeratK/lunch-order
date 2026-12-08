@@ -324,11 +324,13 @@ function renderToday() {
 }
 
 function renderUsed() {
-  var u = state.me.used;
-  if (!u) { $('main').innerHTML = '<div class="empty">ไม่พบข้อมูลสรุปของปีนี้</div>'; return; }
-  $('main').innerHTML = '<div class="card"><div class="cap">วันลาที่ใช้ไป ปี ' + esc(u.year) + '</div><div>' +
-    u.rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + esc(r.days) + ' วัน</b></div>'; }).join('') +
-    '</div><div style="font-size:13px;color:var(--muted)">ตัวเลขมาจากตารางสรุปในไฟล์ Leave Plan (8 ชั่วโมง = 1 วัน)</div></div>';
+  var all = state.me.used;
+  if (all && !Array.isArray(all)) all = [all];
+  if (!all || !all.length) { $('main').innerHTML = '<div class="empty">ไม่พบข้อมูลสรุปของปีนี้</div>'; return; }
+  $('main').innerHTML = all.map(function (u) {
+    return '<div class="card"><div class="cap">วันลาที่ใช้ไป ปี ' + esc(u.year) + '</div><div>' +
+      u.rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + esc(r.days) + ' วัน</b></div>'; }).join('') + '</div></div>';
+  }).join('') + '<div style="font-size:13px;color:var(--muted)">ตัวเลขมาจากตารางสรุปของแต่ละปีในไฟล์ Leave Plan (8 ชั่วโมง = 1 วัน)</div>';
 }
 
 document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { if (!state.me || !state.me.name) return; keep(); state.tab = b.dataset.tab; render(); }; });
