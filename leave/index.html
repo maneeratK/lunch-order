@@ -192,14 +192,22 @@ function renderForm() {
     '</div>' +
     '<div class="card"><div class="cap">วันที่ลา</div><div class="' + (single ? 'one' : 'two') + '">' +
       '<div><label>' + (single ? 'วันที่' : 'ตั้งแต่') + '</label><input class="field" type="date" id="from" min="' + back + '" value="' + f.from + '"></div>' +
-      (single ? '' : '<div><label>ถึง</label><input class="field" type="date" id="to" min="' + back + '" value="' + f.to + '"></div>') +
+      (single ? '' : '<div><label>ถึง</label><input class="field" type="date" id="to" min="' + (f.from || back) + '" value="' + f.to + '"></div>') +
     '</div></div>' +
     '<div class="card"><div class="cap">หมายเหตุ (ไม่บังคับ)</div><input class="field" id="note" maxlength="60" placeholder="เช่น ยกยอดจากปีที่แล้ว" value="' + esc(f.note) + '"></div>';
 
   document.querySelectorAll('[data-type]').forEach(function (b) { b.onclick = function () { f.type = b.dataset.type; keep(); renderForm(); }; });
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { keep(); f.mode = b.dataset.mode; if (f.mode !== 'full') f.to = f.from; renderForm(); }; });
-  $('from').onchange = function () { f.from = this.value; if (single || f.to < f.from) { f.to = f.from; if ($('to')) $('to').value = f.to; } };
-  if ($('to')) $('to').onchange = function () { f.to = this.value; };
+  $('from').onchange = function () {
+    f.from = this.value;
+    if ($('to')) $('to').min = f.from || back;
+    if (single || !f.to || f.to < f.from) { f.to = f.from; if ($('to')) $('to').value = f.to; }
+    showErr('');
+  };
+  if ($('to')) $('to').onchange = function () {
+    f.to = this.value;
+    showErr(f.from && f.to && f.to < f.from ? DATE_ORDER_ERR : '');
+  };
   showErr('');
 }
 // copy what is typed into state before the form is redrawn
@@ -210,6 +218,7 @@ function keep() {
   if ($('hours')) f.hours = Number($('hours').value);
   if ($('note')) f.note = $('note').value;
 }
+var DATE_ORDER_ERR = 'วันที่ "ถึง" ต้องไม่อยู่ก่อนวันที่ "ตั้งแต่"';
 function showErr(text) { $('err').textContent = text; $('err').hidden = !text; }
 
 function check() {
@@ -217,6 +226,7 @@ function check() {
   var f = state.form;
   if (!f.type) return showErr('กรุณาเลือกประเภทการลา');
   if (!f.from) return showErr('กรุณาเลือกวันที่');
+  if (f.mode === 'full' && f.to && f.to < f.from) return showErr(DATE_ORDER_ERR);
   showErr('');
   var req = { type: f.type, from: f.from, to: f.mode === 'full' ? (f.to || f.from) : f.from, mode: f.mode, hours: f.hours, note: f.note };
   setBusy(true, 'กำลังตรวจสอบ…');
@@ -270,8 +280,8 @@ function renderMine() {
   var list = state.me.mine || [];
   if (!list.length) { $('main').innerHTML = '<div class="empty">ยังไม่มีรายการลาที่กำลังจะถึง</div>'; return; }
   $('main').innerHTML = list.map(function (x) {
-    return '<div class="card"><div class="item"><div class="v"><b>' + esc(x.type) + ' · ' + esc(amount(x)) + '</b>' +
-      '<small>' + esc(rangeText(x.from, x.to)) + (x.note ? ' · ' + esc(x.note) : '') + '</small></div>' +
+    return '<div class="card"><div class="item"><div class="v"><b>' + esc(rangeText(x.from, x.to)) + '</b>' +
+      '<small>' + esc(x.type) + ' · ' + esc(amount(x)) + (x.note ? ' · ' + esc(x.note) : '') + '</small></div>' +
       '<button class="btn ghost small" data-cancel="' + esc(x.id) + '">ยกเลิก</button></div></div>';
   }).join('');
   document.querySelectorAll('[data-cancel]').forEach(function (b) {
