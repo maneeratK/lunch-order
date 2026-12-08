@@ -250,6 +250,7 @@ function confirmBox(res, req) {
     '<div class="kv"><span>รวม</span><b>' + esc(amount(res)) + '</b></div>' +
     (res.note ? '<div class="kv"><span>หมายเหตุ</span><b>' + esc(res.note) + '</b></div>' : '') + '</div>' +
     (res.skipped.length ? '<div class="warn">ไม่นับวันหยุด: ' + res.skipped.map(function (s) { return esc(thaiDate(s.date)) + ' (' + esc(s.why) + ')'; }).join(', ') + '</div>' : '') +
+    ((res.pendingYears || []).length ? '<div class="warn">ยังไม่มีชีตปี ' + esc(res.pendingYears.join(', ')) + ' ระบบจะเก็บรายการไว้ก่อน และลงตารางให้เมื่อมีการสร้างชีตปีนั้น (ยังไม่รู้วันหยุดของปีนั้น จึงข้ามให้เฉพาะเสาร์-อาทิตย์)</div>' : '') +
     '<p>จะบันทึกลงไฟล์ Leave Plan ว่า "' + esc(res.line) + '"</p>' +
     '<div class="err" id="cErr"></div>' +
     '<button class="btn" id="cOk">ยืนยัน บันทึกเลย</button><button class="btn ghost" id="cNo">แก้ไข</button></div></div>';
