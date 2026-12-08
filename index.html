@@ -77,6 +77,24 @@
   .center { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
   .sum { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #E3DCD6; border-bottom: 1px solid #E3DCD6; font-size: 15px; }
   .sum b { flex: none; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--dim); border-radius: 14px; padding: 4px; }
+  .tabs button { height: 44px; border: 0; border-radius: 10px; background: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--p-dark); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  #orderView, #eatView { display: flex; flex-direction: column; gap: 10px; }
+  .eat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .eat-head b { font-size: 17px; }
+  .eat-head small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .eat-head button { flex: none; height: 40px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; }
+  .people { background: #fff; border: 1px solid #E3DCD6; border-radius: 14px; overflow: hidden; }
+  .person { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-top: 1px solid #EFE9E4; }
+  .person:first-child { border-top: 0; }
+  .person .n { flex: none; width: 34%; min-width: 0; }
+  .person .n b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .person .n small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .person .f { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .person .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--p-dark); background: var(--p-soft); border-radius: 8px; padding: 1px 8px; margin-top: 2px; }
+  .sub { font-size: 13px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+  .names { background: var(--dim); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--muted); }
   [hidden] { display: none !important; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -91,12 +109,16 @@
 </div></header>
 
 <main class="wrap">
-  <div class="closed" id="closed" role="alert" hidden></div>
-  <div class="today" id="today" hidden></div>
-  <div id="form" style="display: contents"><div class="empty">กำลังโหลดเมนู…</div></div>
+  <nav class="tabs"><button id="tabOrder" class="on" aria-pressed="true">สั่งอาหาร</button><button id="tabEat" aria-pressed="false">วันนี้กินอะไร</button></nav>
+  <div id="orderView">
+    <div class="closed" id="closed" role="alert" hidden></div>
+    <div class="today" id="today" hidden></div>
+    <div id="form" style="display: contents"><div class="empty">กำลังโหลดเมนู…</div></div>
+  </div>
+  <div id="eatView" hidden></div>
 </main>
 
-<div class="foot"><div class="wrap">
+<div class="foot" id="foot"><div class="wrap">
   <div class="txt" id="picked"></div>
   <button class="send" id="send" disabled>ส่งคำสั่ง</button>
 </div></div>
@@ -111,7 +133,7 @@ var LIFF_ID = '2013053865-RTEsJsH9';   // LIFF ID from LINE Developers
 
 // sel: group index, type, noodle, item index inside the group, ticked add-on names
 // open: a finished step the user tapped to change it; note: message shown in the bottom bar
-var state = { menu: null, sel: { group: -1, type: '', noodle: '', item: -1, addons: [] }, open: '', note: '', bad: false, email: '', today: [], idToken: '', userId: '', displayName: '', sending: false };
+var state = { menu: null, sel: { group: -1, type: '', noodle: '', item: -1, addons: [] }, open: '', note: '', bad: false, email: '', today: [], idToken: '', userId: '', displayName: '', sending: false, view: 'order', me: null };
 var $ = function (id) { return document.getElementById(id); };
 
 function esc(s) {
@@ -158,12 +180,50 @@ function start() {
     render();
   }).catch(function (e) { $('form').innerHTML = '<div class="empty">โหลดเมนูไม่สำเร็จ<br>' + esc(e.message || e) + '</div>'; });
 
-  login.then(function () { return post('me'); }).then(function (res) {
+  state.me = login.then(function () { setView(viewFromUrl()); return post('me'); }).then(function (res) {
     if (!res.ok) { $('who').textContent = res.error || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
     setMe(res);
     if (!res.email) askEmail(false);
   }).catch(function (e) { $('who').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + (e.message || e); });
+  setView(viewFromUrl());
 }
+
+// ---- "what is everyone eating" (opened with ?view=eat, e.g. from the rich menu) ----
+function viewFromUrl() {
+  var q = new URLSearchParams(location.search);
+  return q.get('view') === 'eat' || /view=eat/.test(q.get('liff.state') || '') ? 'eat' : 'order';
+}
+function setView(v) {
+  if (state.view === v) return;
+  state.view = v;
+  var eat = v === 'eat';
+  $('orderView').hidden = eat; $('foot').hidden = eat; $('eatView').hidden = !eat;
+  $('tabOrder').className = eat ? '' : 'on'; $('tabEat').className = eat ? 'on' : '';
+  $('tabOrder').setAttribute('aria-pressed', !eat); $('tabEat').setAttribute('aria-pressed', eat);
+  if (eat) loadEat();
+}
+function loadEat() {
+  var box = $('eatView');
+  box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  state.me.then(function () { return post('eat'); }).then(function (res) {
+    if (state.view !== 'eat') return;
+    if (!res.ok) {
+      box.innerHTML = '<div class="empty">' + esc(res.error || 'โหลดไม่สำเร็จ') + '</div>';
+      if (res.code === 'EMAIL' && !$('emailIn')) askEmail(false);
+      return;
+    }
+    var got = res.rows.filter(function (p) { return p.food; }), none = res.rows.filter(function (p) { return !p.food; });
+    box.innerHTML = '<div class="eat-head"><b>วันนี้กินอะไร<small>' + esc(res.title) + ' · ' + got.length + ' จาก ' + res.rows.length + ' คน</small></b><button id="eatReload">โหลดใหม่</button></div>' +
+      (got.length ? '<div class="people">' + got.map(function (p) {
+        return '<div class="person"><span class="n"><b>' + esc(p.aka || p.name) + '</b>' + (p.aka ? '<small>' + esc(p.name) + '</small>' : '') + '</span>' +
+          '<span class="f">' + esc(p.food) + (p.status ? '<br><span class="tag">' + esc(p.status) + '</span>' : '') + '</span></div>';
+      }).join('') + '</div>' : '<div class="empty">ยังไม่มีรายการ</div>') +
+      (none.length ? '<div class="sub">ยังไม่มีรายการ ' + none.length + ' คน</div><div class="names">' + none.map(function (p) { return esc(p.aka || p.name); }).join(' · ') + '</div>' : '');
+    $('eatReload').onclick = loadEat;
+  }).catch(function (e) { box.innerHTML = '<div class="empty">เชื่อมต่อไม่สำเร็จ (' + esc(e.message || e) + ')</div>'; });
+}
+$('tabOrder').onclick = function () { setView('order'); };
+$('tabEat').onclick = function () { setView('eat'); };
 
 function setMe(res) {
   state.email = res.email || '';
@@ -379,6 +439,7 @@ function askEmail(thenStay) {
     post('saveEmail', { email: email }).then(function (res) {
       if (!res.ok) { btn.disabled = false; $('emailErr').textContent = res.error || 'บันทึกไม่สำเร็จ'; return; }
       setMe(res); closeModal();
+      if (state.view === 'eat') loadEat();
     }).catch(function (e) { btn.disabled = false; $('emailErr').textContent = 'เชื่อมต่อไม่สำเร็จ (' + (e.message || e) + ')'; });
   };
 }
