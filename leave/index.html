@@ -17,7 +17,7 @@
   header small { display: block; font-size: 13px; color: var(--p-tint); }
   h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
   .tabs { display: flex; margin-top: 10px; }
-  .tabs button { flex: 1; border: 0; background: none; color: var(--p-tint); padding: 10px 4px 9px; font-size: 15px; border-bottom: 3px solid transparent; }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--p-tint); padding: 10px 2px 9px; font-size: 14px; white-space: nowrap; border-bottom: 3px solid transparent; }
   .tabs button.on { color: #fff; font-weight: 700; border-bottom-color: #fff; }
   main { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
   .card { background: #fff; border: 1px solid #E3DCD6; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -66,6 +66,7 @@
     <button data-tab="new" class="on">ขอลา</button>
     <button data-tab="mine">ใบลาของฉัน</button>
     <button data-tab="used">วันลาที่ใช้ไป</button>
+    <button data-tab="today">วันนี้ใครลา</button>
   </div>
 </div></header>
 
@@ -142,7 +143,7 @@ function start() {
     state.me = res;
     state.form.from = state.form.to = res.today;
     var want = new URLSearchParams(location.search).get('tab');
-    if (want === 'mine' || want === 'used') state.tab = want;
+    if (want === 'mine' || want === 'used' || want === 'today') state.tab = want;
     if (!res.name) askName(); else render();
   }).catch(function () { $('main').innerHTML = '<div class="empty">เชื่อมต่อไม่ได้ กรุณาลองใหม่</div>'; });
 }
@@ -175,6 +176,7 @@ function render() {
   $('foot').hidden = state.tab !== 'new';
   if (state.tab === 'new') renderForm();
   else if (state.tab === 'mine') renderMine();
+  else if (state.tab === 'today') renderToday();
   else renderUsed();
 }
 
@@ -263,7 +265,7 @@ function confirmBox(res, req) {
     $('cOk').textContent = 'กำลังบันทึก…';
     post('request', req).then(function (r) {
       if (!r.ok) { $('cErr').textContent = r.error; $('cOk').disabled = $('cNo').disabled = false; $('cOk').textContent = 'ยืนยัน บันทึกเลย'; return; }
-      state.me.mine = r.mine; state.me.used = r.used;
+      state.me.mine = r.mine; state.me.used = r.used; if (r.todayLeave) state.me.todayLeave = r.todayLeave;
       state.form.note = '';
       doneBox(r);
     }).catch(function () { $('cErr').textContent = 'เชื่อมต่อไม่ได้ กรุณาตรวจในแท็บ "ใบลาของฉัน" ก่อนกดซ้ำ'; $('cOk').disabled = $('cNo').disabled = false; $('cOk').textContent = 'ยืนยัน บันทึกเลย'; });
@@ -300,7 +302,7 @@ function renderMine() {
         $('xOk').textContent = 'กำลังยกเลิก…';
         post('cancel', { id: x.id }).then(function (r) {
           if (!r.ok) { $('xErr').textContent = r.error; $('xOk').disabled = $('xNo').disabled = false; $('xOk').textContent = 'ยกเลิกการลา'; return; }
-          state.me.mine = r.mine; state.me.used = r.used;
+          state.me.mine = r.mine; state.me.used = r.used; if (r.todayLeave) state.me.todayLeave = r.todayLeave;
           if (r.notRemoved && r.notRemoved.length) {
             $('modal').innerHTML = '<div class="shade"><div class="box"><h3>ยกเลิกแล้ว</h3><div class="warn">บางช่องถูกแก้ด้วยมือไปแล้ว ระบบจึงไม่ได้ลบให้: ' + esc(r.notRemoved.join(', ')) + ' กรุณาตรวจในไฟล์</div><button class="btn" id="xClose">ปิด</button></div></div>';
             $('xClose').onclick = function () { $('modal').innerHTML = ''; render(); };
@@ -309,6 +311,16 @@ function renderMine() {
       };
     };
   });
+}
+
+function renderToday() {
+  var t = state.me.todayLeave;
+  if (!t) { $('main').innerHTML = '<div class="empty">ไม่พบข้อมูลของวันนี้</div>'; return; }
+  var head = '<div class="cap">' + esc(thaiDate(t.date)) + (t.off ? ' · ' + esc(t.off) : '') + '</div>';
+  var body = t.lines.length
+    ? '<div><b>ลา ' + t.lines.length + ' คน</b></div>' + t.lines.map(function (s) { return '<div class="item"><div class="v">' + esc(s) + '</div></div>'; }).join('')
+    : '<div class="empty">' + (t.off ? 'วันนี้เป็นวันหยุด' : 'วันนี้ไม่มีใครลา') + '</div>';
+  $('main').innerHTML = '<div class="card">' + head + body + '<div style="font-size:13px;color:var(--muted)">ข้อมูลจากไฟล์ Leave Plan ณ ตอนที่เปิดหน้านี้</div></div>';
 }
 
 function renderUsed() {
