@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สั่งอาหาร</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fff; --ink: #1f2420; --muted: #6d746e; --line: #e4e1d8;
+    --brand: #1f7a4d; --brand-ink: #fff; --brand-soft: #e3f1e9; --warn: #b3261e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.45 "Sarabun", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  header { background: var(--brand); color: var(--brand-ink); padding: 14px 16px 12px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  header .who { margin-top: 2px; font-size: 13px; opacity: .9; display: flex; gap: 8px; align-items: center; }
+  header .who button { background: none; border: 0; color: inherit; text-decoration: underline; padding: 0; font-size: 13px; }
+  .sticky { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 12px 6px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 6px; background: #e9e6dd; border-radius: 12px; padding: 4px; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 9px 6px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+  .tabs button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .search { width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); outline: none; }
+  .search:focus { border-color: var(--brand); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+  .chips button.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .chips.sub button { font-size: 13px; padding: 4px 10px; }
+  .chips.sub button.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+  main { padding: 8px 12px; }
+  .today { background: var(--brand-soft); border-radius: 12px; padding: 10px 12px; margin: 10px 12px 0; font-size: 14px; }
+  .today b { display: block; margin-bottom: 2px; }
+  .today div { display: flex; justify-content: space-between; gap: 10px; }
+  .dish { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+  .dish .n { flex: 1; min-width: 0; }
+  .dish .n small { display: block; color: var(--muted); font-size: 13px; }
+  .dish .p { font-weight: 700; white-space: nowrap; }
+  .dish .add { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-size: 20px; line-height: 1; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 12px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+  .btn { width: 100%; border: 0; border-radius: 12px; padding: 14px 16px; background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; gap: 10px; }
+  .btn.center { justify-content: center; }
+  .btn:disabled { opacity: .55; }
+  .btn.ghost { background: none; color: var(--brand); border: 1px solid var(--brand); }
+  .shade { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; }
+  .sheet { width: 100%; max-height: 88vh; overflow: auto; background: var(--card); border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet h2 { margin: 0 0 2px; font-size: 18px; }
+  .sheet .sub { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+  .opt input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .opt span { flex: 1; }
+  .opt em { font-style: normal; color: var(--muted); }
+  .line { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line .n { flex: 1; min-width: 0; }
+  .line .n small { display: block; color: var(--muted); font-size: 13px; }
+  .line button { border: 0; background: none; color: var(--warn); padding: 0 2px; font-size: 14px; }
+  .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; padding: 12px 0; }
+  .field { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0 4px; outline: none; }
+  .field:focus { border-color: var(--brand); }
+  .err { color: var(--warn); font-size: 14px; min-height: 20px; margin: 4px 0 8px; }
+  .gap { height: 8px; }
+  .center { text-align: center; }
+  .big { font-size: 44px; line-height: 1; margin: 6px 0 8px; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; background: #1f2420; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 14px; max-width: 88vw; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="shop">สั่งอาหาร</h1>
+  <div class="who"><span id="who">กำลังโหลด…</span><button id="editEmail" hidden>เปลี่ยน</button></div>
+</header>
+
+<section class="today" id="today" hidden></section>
+
+<div class="sticky" id="controls" hidden>
+  <div class="tabs" id="tabs"></div>
+  <input class="search" id="search" type="search" placeholder="ค้นหาเมนู เช่น กะเพรา หมูกรอบ" autocomplete="off">
+  <div class="chips" id="types"></div>
+  <div class="chips sub" id="subs" hidden></div>
+</div>
+
+<main id="list"><div class="empty">กำลังโหลดเมนู…</div></main>
+
+<div class="bar" id="bar" hidden><button class="btn" id="cartBtn"><span id="cartCount"></span><span id="cartSum"></span></button></div>
+
+<div id="modal"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ---- settings: fill both in after deploying (see README) ----
+var API_URL = 'https://script.google.com/macros/s/AKfycbxpbtPDTpu5DyACkrHOvOSpuNQIhBYqATMwWkx-hgnxnlKOB-3iH3oCeIedBSVoac7c/exec';   // Apps Script web app URL ending in /exec
+var LIFF_ID = '2013053865-RTEsJsH9';   // LIFF ID from LINE Developers, e.g. 1234567890-abcdefgh
+
+var state = { menu: null, group: 0, type: '', sub: '', q: '', cart: [], email: '', today: [], idToken: '', userId: '', displayName: '' };
+var $ = function (id) { return document.getElementById(id); };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+function baht(n) { return Number(n).toLocaleString('th-TH') + ' บาท'; }
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.hidden = true; }, 2600);
+}
+
+// ---- server ----
+function post(action, data) {
+  var body = Object.assign({ action: action, idToken: state.idToken, userId: state.userId, displayName: state.displayName }, data || {});
+  // text/plain keeps this a "simple" request: Apps Script web apps cannot answer a CORS preflight
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok && res.code === 'LOGIN' && LIFF_ID) { liff.logout(); liff.login({ redirectUri: location.href }); }
+      return res;
+    });
+}
+
+// ---- start ----
+function start() {
+  if (!API_URL) { $('list').innerHTML = '<div class="empty">ยังไม่ได้ตั้งค่า API_URL</div>'; return; }
+  var menuReq = fetch(API_URL + '?action=menu').then(function (r) { return r.json(); });
+  var login;
+  if (LIFF_ID) {
+    login = liff.init({ liffId: LIFF_ID }).then(function () {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(function () {}); }
+      state.idToken = liff.getIDToken() || '';
+      var p = liff.getDecodedIDToken() || {};
+      state.userId = p.sub || ''; state.displayName = p.name || '';
+    });
+  } else {
+    // no LIFF yet: browser preview only (the server accepts this only while LOGIN_CHANNEL_ID is blank)
+    state.userId = localStorage.getItem('dev_user') || 'dev-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('dev_user', state.userId);
+    state.displayName = 'ทดสอบ';
+    login = Promise.resolve();
+  }
+  var meReq = login.then(function () { return post('me'); });
+
+  menuReq.then(function (res) {
+    if (!res.ok) throw new Error(res.error);
+    state.menu = res.menu;
+    $('shop').textContent = res.menu.shop;
+    document.title = 'สั่งอาหาร · ' + res.menu.shop;
+    $('controls').hidden = false;
+    pickGroup(0);
+  }).catch(function (e) { $('list').innerHTML = '<div class="empty">โหลดเมนูไม่สำเร็จ<br>' + esc(e.message || e) + '</div>'; });
+
+  meReq.then(function (res) {
+    if (!res.ok) { $('who').textContent = res.error || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
+    setMe(res);
+    if (!res.email) askEmail(false);
+  }).catch(function (e) { $('who').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + (e.message || e); });
+}
+
+function setMe(res) {
+  state.email = res.email || '';
+  state.today = res.today || [];
+  $('who').textContent = state.email || 'ยังไม่ได้ระบุอีเมล';
+  $('editEmail').hidden = !state.email;
+  var box = $('today');
+  box.hidden = !state.today.length;
+  if (state.today.length) {
+    box.innerHTML = '<b>วันนี้คุณสั่งแล้ว ' + state.today.length + ' รายการ</b>' + state.today.map(function (o) {
+      return '<div><span>' + esc(o.time) + ' · ' + esc(o.food) + '</span><span>' + esc(baht(o.price)) + '</span></div>';
+    }).join('');
+  }
+}
+
+// ---- menu browsing ----
+function uniq(list) { var seen = {}; return list.filter(function (x) { return x && !seen[x] && (seen[x] = 1); }); }
+
+function pickGroup(i) {
+  state.group = i; state.sub = '';
+  var g = state.menu.groups[i];
+  state.type = g ? uniq(g.items.map(function (it) { return it.t; }))[0] || '' : '';
+  render();
+}
+
+function render() {
+  var groups = state.menu.groups, g = groups[state.group];
+  $('tabs').innerHTML = groups.map(function (x, i) {
+    return '<button data-g="' + i + '" class="' + (i === state.group ? 'on' : '') + '">' + esc(x.title) + '</button>';
+  }).join('');
+  if (!g) { $('list').innerHTML = '<div class="empty">ยังไม่มีเมนู</div>'; return; }
+
+  var q = state.q.trim().toLowerCase();
+  var searching = q.length > 0;
+  $('types').hidden = searching;
+  $('types').innerHTML = uniq(g.items.map(function (it) { return it.t; })).map(function (t) {
+    return '<button data-t="' + esc(t) + '" class="' + (t === state.type ? 'on' : '') + '">' + esc(t) + '</button>';
+  }).join('');
+
+  var ofType = g.items.filter(function (it) { return it.t === state.type; });
+  var subs = g.kind === 'noodle' ? uniq(ofType.map(function (it) { return it.s; })) : [];
+  $('subs').hidden = searching || subs.length < 2;
+  $('subs').innerHTML = '<button data-s="" class="' + (state.sub ? '' : 'on') + '">ทุกเส้น</button>' + subs.map(function (s) {
+    return '<button data-s="' + esc(s) + '" class="' + (s === state.sub ? 'on' : '') + '">' + esc(s) + '</button>';
+  }).join('');
+
+  var shown;
+  if (searching) {
+    var words = q.split(/\s+/);
+    shown = [];
+    groups.forEach(function (grp, gi) {
+      grp.items.forEach(function (it, ii) {
+        var name = it.n.toLowerCase();
+        if (words.every(function (w) { return name.indexOf(w) >= 0; })) shown.push([gi, ii]);
+      });
+    });
+  } else {
+    shown = [];
+    g.items.forEach(function (it, ii) {
+      if (it.t === state.type && (!state.sub || it.s === state.sub)) shown.push([state.group, ii]);
+    });
+  }
+
+  $('list').innerHTML = shown.length ? shown.slice(0, 120).map(function (ref) {
+    var it = groups[ref[0]].items[ref[1]];
+    var hint = [it.s, it.g].filter(function (x) { return x && x !== '-'; }).join(' · ');
+    return '<button class="dish" data-d="' + ref[0] + ',' + ref[1] + '"><span class="n">' + esc(it.n) +
+      (hint ? '<small>' + esc(hint) + '</small>' : '') + '</span><span class="p">' + esc(baht(it.p)) + '</span><span class="add">+</span></button>';
+  }).join('') : '<div class="empty">ไม่พบเมนูที่ค้นหา</div>';
+
+  var sum = state.cart.reduce(function (s, c) { return s + c.price; }, 0);
+  $('bar').hidden = !state.cart.length;
+  $('cartCount').textContent = 'ตะกร้า ' + state.cart.length + ' รายการ';
+  $('cartSum').textContent = baht(sum);
+}
+
+$('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { state.q = ''; $('search').value = ''; pickGroup(+b.dataset.g); } };
+$('types').onclick = function (e) { var b = e.target.closest('button'); if (b) { state.type = b.dataset.t; state.sub = ''; render(); window.scrollTo(0, 0); } };
+$('subs').onclick = function (e) { var b = e.target.closest('button'); if (b) { state.sub = b.dataset.s; render(); } };
+$('search').oninput = function () { state.q = this.value; render(); };
+$('list').onclick = function (e) {
+  var b = e.target.closest('.dish'); if (!b) return;
+  var ref = b.dataset.d.split(',');
+  openDish(+ref[0], +ref[1]);
+};
+
+// ---- sheets (bottom dialogs) ----
+function openModal(html, locked) {
+  $('toast').hidden = true;
+  $('modal').innerHTML = '<div class="shade" id="shade"><div class="sheet">' + html + '</div></div>';
+  if (!locked) $('shade').onclick = function (e) { if (e.target === this) closeModal(); };
+}
+function closeModal() { $('modal').innerHTML = ''; }
+
+function openDish(gi, ii) {
+  var grp = state.menu.groups[gi], it = grp.items[ii];
+  var addons = state.menu.addons.filter(function (a) { return a.f === 'all' || a.f === grp.kind; });
+  openModal('<h2>' + esc(it.n) + '</h2><div class="sub">' + esc(baht(it.p)) + '</div>' +
+    addons.map(function (a, i) {
+      return '<label class="opt"><input type="checkbox" data-a="' + i + '"><span>' + esc(a.n) + '</span><em>' + (a.p ? '+' + esc(a.p) : 'ฟรี') + '</em></label>';
+    }).join('') +
+    '<div class="total"><span>รวม</span><span id="dishSum">' + esc(baht(it.p)) + '</span></div>' +
+    '<button class="btn center" id="addBtn">ใส่ตะกร้า</button>');
+  function picked() {
+    return Array.prototype.slice.call(document.querySelectorAll('#modal input:checked')).map(function (el) { return addons[+el.dataset.a]; });
+  }
+  function price() { return picked().reduce(function (s, a) { return s + a.p; }, it.p); }
+  $('modal').onchange = function () { $('dishSum').textContent = baht(price()); };
+  $('addBtn').onclick = function () {
+    state.cart.push({ kind: grp.kind, name: it.n, addons: picked().map(function (a) { return a.n; }), price: price() });
+    closeModal(); render(); toast('ใส่ตะกร้าแล้ว: ' + it.n);
+  };
+}
+
+function openCart() {
+  var sum = state.cart.reduce(function (s, c) { return s + c.price; }, 0);
+  openModal('<h2>ยืนยันรายการสั่ง</h2><div class="sub">' + esc(state.menu.shop) + ' · ' + esc(state.email || 'ยังไม่ได้ระบุอีเมล') + '</div>' +
+    state.cart.map(function (c, i) {
+      return '<div class="line"><span class="n">' + esc(c.name) + (c.addons.length ? '<small>+ ' + esc(c.addons.join(' + ')) + '</small>' : '') +
+        '</span><span>' + esc(baht(c.price)) + '</span><button data-rm="' + i + '">ลบ</button></div>';
+    }).join('') +
+    '<div class="total"><span>รวมทั้งหมด</span><span>' + esc(baht(sum)) + '</span></div>' +
+    '<div class="err" id="cartErr"></div>' +
+    '<button class="btn center" id="sendBtn">ยืนยันสั่งอาหาร</button>');
+  $('modal').onchange = null;
+  $('modal').querySelector('.sheet').onclick = function (e) {
+    var b = e.target.closest('[data-rm]'); if (!b) return;
+    state.cart.splice(+b.dataset.rm, 1); render();
+    if (state.cart.length) openCart(); else closeModal();
+  };
+  $('sendBtn').onclick = sendOrder;
+}
+$('cartBtn').onclick = openCart;
+
+function sendOrder() {
+  if (!state.email) { askEmail(true); return; }
+  var btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  post('order', { items: state.cart.map(function (c) { return { kind: c.kind, name: c.name, addons: c.addons }; }) })
+    .then(function (res) {
+      if (!res.ok) {
+        if (res.code === 'EMAIL') { askEmail(true); return; }
+        btn.disabled = false; btn.textContent = 'ยืนยันสั่งอาหาร';
+        $('cartErr').textContent = res.error || 'บันทึกไม่สำเร็จ';
+        if (res.code === 'MENU') reloadMenu();
+        return;
+      }
+      state.cart = [];
+      setMe({ email: state.email, today: res.today });
+      render();
+      showDone(res);
+    })
+    .catch(function (e) {
+      btn.disabled = false; btn.textContent = 'ยืนยันสั่งอาหาร';
+      $('cartErr').textContent = 'เชื่อมต่อไม่สำเร็จ ลองอีกครั้ง (' + (e.message || e) + ')';
+    });
+}
+
+function reloadMenu() {
+  fetch(API_URL + '?action=menu').then(function (r) { return r.json(); }).then(function (res) {
+    if (res.ok) { state.menu = res.menu; render(); }
+  });
+}
+
+function showDone(res) {
+  openModal('<div class="center"><div class="big">✅</div><h2>สั่งอาหารเรียบร้อย</h2><div class="sub">บันทึกแล้ว ' + res.saved.length + ' รายการ</div></div>' +
+    res.saved.map(function (s) { return '<div class="line"><span class="n">' + esc(s.food) + '</span><span>' + esc(baht(s.price)) + '</span></div>'; }).join('') +
+    '<div class="total"><span>รวม</span><span>' + esc(baht(res.total)) + '</span></div>' +
+    '<button class="btn center" id="closeBtn">ปิดหน้านี้</button><div class="gap"></div>' +
+    '<button class="btn center ghost" id="moreBtn">สั่งเพิ่ม</button>');
+  $('modal').onchange = null;
+  $('moreBtn').onclick = closeModal;
+  $('closeBtn').onclick = function () {
+    if (LIFF_ID && liff.isInClient()) liff.closeWindow(); else closeModal();
+  };
+  // a copy of the order in the chat, sent as the customer's own message (free; needs the chat_message.write scope)
+  if (LIFF_ID && liff.isInClient()) {
+    var text = 'สั่งอาหาร ' + state.menu.shop + '\n' + res.saved.map(function (s) { return '• ' + s.food + ' ' + s.price + ' บาท'; }).join('\n') + '\nรวม ' + res.total + ' บาท';
+    liff.sendMessages([{ type: 'text', text: text }]).catch(function () {});
+  }
+}
+
+function askEmail(thenOrder) {
+  var first = !state.email;
+  openModal('<h2>' + (first ? 'ระบุอีเมลของคุณ' : 'เปลี่ยนอีเมล') + '</h2>' +
+    '<div class="sub">ใช้ระบุว่าใครเป็นผู้สั่ง กรอกครั้งเดียว ระบบจะจำไว้กับบัญชี LINE นี้</div>' +
+    '<input class="field" id="emailIn" type="email" inputmode="email" autocomplete="email" placeholder="name@company.com" value="' + esc(state.email) + '">' +
+    '<div class="err" id="emailErr"></div>' +
+    '<button class="btn center" id="emailBtn">บันทึก</button>', first && !thenOrder);
+  $('modal').onchange = null;
+  $('emailBtn').onclick = function () {
+    var email = $('emailIn').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('emailErr').textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; return; }
+    var btn = this; btn.disabled = true;
+    post('saveEmail', { email: email }).then(function (res) {
+      if (!res.ok) { btn.disabled = false; $('emailErr').textContent = res.error || 'บันทึกไม่สำเร็จ'; return; }
+      setMe(res);
+      if (thenOrder && state.cart.length) openCart(); else closeModal();
+    }).catch(function (e) { btn.disabled = false; $('emailErr').textContent = 'เชื่อมต่อไม่สำเร็จ (' + (e.message || e) + ')'; });
+  };
+}
+$('editEmail').onclick = function () { askEmail(false); };
+
+start();
+</script>
+</body>
+</html>
