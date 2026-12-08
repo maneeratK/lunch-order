@@ -31,7 +31,6 @@
   .done .v small { font-size: 12px; color: var(--muted); }
   .done .v b { font-size: 15px; font-weight: 600; }
   .done .pr { flex: none; font-size: 14px; font-weight: 600; }
-  .done .ed { flex: none; color: var(--p-dark); font-size: 14px; font-weight: 600; padding: 8px 4px; }
   .active { background: #fff; border: 2px solid var(--p); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 10px; }
   .active .hd { display: flex; align-items: center; gap: 10px; }
   .active .hd .num { background: var(--p); color: #fff; }
@@ -109,7 +108,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxpbtPDTpu5DyACkrHOvOSpuN
 var LIFF_ID = '2013053865-RTEsJsH9';   // LIFF ID from LINE Developers
 
 // sel: group index, type, noodle, item index inside the group, ticked add-on names
-// open: a finished step the user reopened with "แก้"; note: message shown in the bottom bar
+// open: a finished step the user tapped to change it; note: message shown in the bottom bar
 var state = { menu: null, sel: { group: -1, type: '', noodle: '', item: -1, addons: [] }, open: '', note: '', bad: false, email: '', today: [], idToken: '', userId: '', displayName: '', sending: false };
 var $ = function (id) { return document.getElementById(id); };
 
@@ -256,7 +255,7 @@ function render() {
     if (i < firstOpen) {
       return '<button class="done" data-open="' + st.key + '" aria-label="แก้' + esc(st.label) + ' ' + esc(st.value) + '">' + CHECK +
         '<span class="v"><small>' + esc(st.label) + '</small><b>' + esc(st.value) + '</b></span>' +
-        (st.price ? '<span class="pr">' + esc(st.price) + '</span>' : '') + '<span class="ed">แก้</span></button>';
+        (st.price ? '<span class="pr">' + esc(st.price) + '</span>' : '') + '</button>';
     }
     return '<div class="later"><span class="num">' + (i + 1) + '</span><span>' + esc(st.title) + '</span></div>';
   }).join('');
