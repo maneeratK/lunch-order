@@ -49,6 +49,7 @@
   .chip:disabled { background: var(--dim); border-color: var(--dim); color: #8A817B; cursor: default; }
   .chip:disabled small { color: #8A817B; }
   .cap { font-size: 13px; color: var(--muted); }
+  .closed { background: #fff; border: 1.5px solid var(--red); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--red); }
   .rows { display: flex; flex-direction: column; gap: 6px; }
   .rowb { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font-size: 15px; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
   .rowb span:last-child { flex: none; font-weight: 600; }
@@ -90,6 +91,7 @@
 </div></header>
 
 <main class="wrap">
+  <div class="closed" id="closed" role="alert" hidden></div>
   <div class="today" id="today" hidden></div>
   <div id="form" style="display: contents"><div class="empty">กำลังโหลดเมนู…</div></div>
 </main>
@@ -243,6 +245,8 @@ function chips(k, values, current) {
 }
 
 function render() {
+  $('closed').hidden = !state.menu.closed;
+  $('closed').textContent = state.menu.closed || '';
   var list = steps(), firstOpen = -1;
   list.forEach(function (st, i) { if (firstOpen < 0 && (st.last || !st.value)) firstOpen = i; });
   var act = firstOpen;
@@ -285,7 +289,7 @@ function updateFoot() {
   if (it) html += '<span class="nm">' + esc(names) + '</span><span>รวม <b>' + total() + ' บาท</b></span>';
   else if (!state.note) html += '<span class="none">ยังไม่ได้เลือก</span>';
   $('picked').innerHTML = html;
-  $('send').disabled = !it || state.sending || (state.menu.max && total() > state.menu.max);
+  $('send').disabled = !it || state.sending || !!state.menu.closed || (state.menu.max && total() > state.menu.max);
 }
 
 $('form').onclick = function (e) {
@@ -324,7 +328,7 @@ $('send').onclick = function () {
     if (!res.ok) {
       state.note = res.error || 'บันทึกไม่สำเร็จ'; state.bad = true;
       if (res.code === 'EMAIL') askEmail(true);
-      if (res.code === 'MENU' || res.code === 'PRICE') reloadMenu();
+      if (res.code === 'MENU' || res.code === 'PRICE' || res.code === 'CLOSED') reloadMenu();
       updateFoot(); return;
     }
     state.sel = { group: -1, type: '', noodle: '', item: -1, addons: [] }; state.open = ''; state.note = '';
