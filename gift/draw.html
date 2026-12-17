@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>จับของขวัญปีใหม่</title>
+<meta name="claude:search" content="Gift exchange draw for an office party, in Thai (จับฉลากของขวัญ, Secret Santa style name draw). Enter one name per line, then draw one person at a time on a big screen; nobody gets their own gift. Shown as a blue wrapped box with an orange ribbon and a white gift tag, with a running list of results to copy.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<style>
+/* Layout: one wrapped gift box (the stage) with a gift tag on it; the list of results beside it, below it on phones. */
+:root {
+  --page: #EEF1F8; --panel: #FFFFFF; --ink: #17203D; --muted: #56607F; --line: #CFD6E8;
+  --wrap: #2746B8; --wrap-dot: #3C5BCB; --ribbon: #FF7A3D; --ribbon-ink: #2B1004; --bad: #B3261E;
+  --display: "Mitr", "Leelawadee UI", sans-serif; --body: "IBM Plex Sans Thai", "Leelawadee UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #10152A; --panel: #1A2140; --ink: #EDF0FB; --muted: #A5AFD0; --line: #36406A; --wrap: #20399A; --wrap-dot: #304CB4; --bad: #FFB4AB; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --page: #10152A; --panel: #1A2140; --ink: #EDF0FB; --muted: #A5AFD0; --line: #36406A; --wrap: #20399A; --wrap-dot: #304CB4; --bad: #FFB4AB; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 400 17px/1.6 var(--body); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px; }
+h1, h2, p, ol { margin: 0; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
+h1 { font: 600 30px/1.4 var(--display); }
+header p, .hint { color: var(--muted); }
+.stage { display: grid; place-items: center; min-height: 600px; padding: 48px 24px; border-radius: 10px; background-color: var(--wrap);
+  background-image: linear-gradient(90deg, transparent calc(50% - 28px), var(--ribbon) calc(50% - 28px) calc(50% + 28px), transparent calc(50% + 28px)),
+    linear-gradient(transparent calc(50% - 28px), var(--ribbon) calc(50% - 28px) calc(50% + 28px), transparent calc(50% + 28px)),
+    radial-gradient(var(--wrap-dot) 5px, transparent 6px);
+  background-size: auto, auto, 44px 44px; }
+.tag { position: relative; width: 100%; max-width: 640px; padding: 56px 32px 32px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px; }
+.tag::before { content: ""; position: absolute; top: 18px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--ribbon); }
+.tag h2 { font: 600 24px/1.4 var(--display); }
+.draw { text-align: center; align-items: center; }
+.small { font-size: 20px; color: var(--muted); }
+.name { font: 600 clamp(36px, 6vw, 68px)/1.35 var(--display); overflow-wrap: anywhere; text-wrap: balance; max-width: 100%; }
+.slot { width: 100%; padding: 14px 16px; border: 2px dashed var(--line); border-radius: 10px; }
+.slot.won { border: 2px solid var(--ribbon); }
+label { font-weight: 600; }
+textarea { width: 100%; min-height: 250px; resize: vertical; padding: 12px 14px; border: 1px solid var(--muted); border-radius: 8px; background: var(--page); color: var(--ink); font: 400 18px/1.7 var(--body); }
+button { min-height: 48px; padding: 8px 20px; border: 1px solid var(--muted); border-radius: 8px; background: transparent; color: var(--ink); font: 600 17px/1.4 var(--body); cursor: pointer; }
+button.go { border-color: var(--ribbon); background: var(--ribbon); color: var(--ribbon-ink); font: 600 22px/1.4 var(--display); padding: 12px 32px; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--ribbon); outline-offset: 3px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.err { color: var(--bad); font-weight: 600; }
+aside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+aside h2 { font: 600 21px/1.4 var(--display); }
+ol { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+li { display: grid; grid-template-columns: 30px minmax(0, 1fr); padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+li .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+li.now { font-weight: 600; }
+li.wait { color: var(--muted); }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 16px; } .stage { min-height: 0; padding: 32px 16px; } .tag { padding: 52px 20px 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>จับของขวัญปีใหม่</h1><p id="status"></p></header>
+  <section class="stage">
+    <form class="tag" id="setup">
+      <h2>ใครร่วมจับบ้าง</h2>
+      <label for="names">รายชื่อ บรรทัดละ 1 คน</label>
+      <textarea id="names" spellcheck="false"></textarea>
+      <p class="hint" id="count"></p>
+      <p class="hint" id="pulled" role="status"></p>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="row"><button class="go" type="submit">เริ่มจับของขวัญ</button><button type="button" id="pull">ดึงรายชื่อจาก LINE</button><button type="button" id="clear">ล้างรายชื่อ</button></div>
+    </form>
+    <div class="tag draw" id="draw" hidden>
+      <p class="small" id="turn"></p>
+      <p class="name" id="who"></p>
+      <p class="small" id="got">ได้ของขวัญจาก</p>
+      <div class="slot" id="slot"><p class="name" id="gift"></p></div>
+      <button class="go" id="act" type="button"></button>
+      <p id="live" role="status" class="hint"></p>
+    </div>
+  </section>
+  <aside>
+    <h2 id="listTitle">ผลการจับ</h2>
+    <ol id="list"></ol>
+    <div class="row" id="tools"><button id="copy" type="button">คัดลอกผล</button><button id="reset" type="button">เริ่มใหม่</button></div>
+    <div id="sure" hidden><p>ผลที่จับไปแล้วจะหายทั้งหมด รายชื่อยังอยู่</p><div class="row"><button id="yes" type="button">ล้างผล</button><button id="no" type="button">ไม่ล้าง</button></div></div>
+    <p class="hint" id="copied" role="status"></p>
+  </aside>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+/*logic*/
+function rnd(n) { // unbiased 0..n-1
+  var a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n;
+  do { crypto.getRandomValues(a); } while (a[0] >= lim);
+  return a[0] % n;
+}
+function shuffle(n) {
+  var a = []; for (var i = 0; i < n; i++) a.push(i);
+  for (i = n - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+// from[i] = whose gift person i gets. Reshuffle until nobody has their own, so every valid result is equally likely.
+function match(n) { var f; do { f = shuffle(n); } while (f.some(function (x, i) { return x === i; })); return f; }
+function parse(text) { return text.split(/\r?\n/).map(function (s) { return s.trim().replace(/\s+/g, ' '); }).filter(Boolean); }
+function problem(names) {
+  var dup = names.filter(function (x, i) { return names.indexOf(x) !== i; });
+  if (dup.length) return 'ชื่อซ้ำ: ' + dup.filter(function (x, i) { return dup.indexOf(x) === i; }).join(', ') + ' เติมนามสกุลหรือแผนกให้ต่างกัน';
+  return names.length < 3 ? 'ต้องมีอย่างน้อย 3 คน' : '';
+}
+/*end*/
+var KEY = 'gift-draw-v1', $ = function (id) { return document.getElementById(id); };
+var SAMPLE = ['ตัวอย่าง มะลิ', 'ตัวอย่าง ต้นกล้า', 'ตัวอย่าง ใบบัว', 'ตัวอย่าง ภูผา', 'ตัวอย่าง น้ำหวาน', 'ตัวอย่าง ตะวัน'].join('\n');
+var s = { phase: 'setup', text: SAMPLE, names: [], order: [], from: [], done: 0, shown: false }, timer = 0;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+
+function render() {
+  var setup = s.phase === 'setup', n = s.names.length, rolling = !!timer;
+  $('setup').hidden = !setup; $('draw').hidden = setup; $('tools').hidden = setup; $('sure').hidden = true; $('copied').textContent = '';
+  $('listTitle').textContent = setup ? 'วิธีจับ' : 'ผลการจับ';
+  $('list').textContent = '';
+  if (setup) {
+    if ($('names').value !== s.text) $('names').value = s.text;
+    counted();
+    $('status').textContent = 'ทุกคนเอาของขวัญมาคนละชิ้น';
+    ['ใส่ชื่อคนที่เอาของขวัญมา', 'ระบบสุ่มลำดับ แล้วเรียกทีละคน', 'กดจับ เพื่อดูว่าได้ของขวัญจากใคร', 'ไม่มีใครได้ของขวัญของตัวเอง'].forEach(function (t, i) { item(i + 1, t, ''); });
+    return;
+  }
+  var visible = rolling ? s.done - 1 : s.done;
+  var at = s.shown ? s.done - 1 : s.done, p = s.order[at];
+  $('status').textContent = 'จับแล้ว ' + visible + ' จาก ' + n + ' คน';
+  $('turn').textContent = 'คนที่ ' + (at + 1);
+  $('who').textContent = s.names[p];
+  $('slot').className = s.shown && !rolling ? 'slot won' : 'slot';
+  if (!rolling) $('gift').textContent = s.shown ? s.names[s.from[p]] : '?';
+  $('act').disabled = rolling;
+  $('act').hidden = s.shown && !rolling && s.done === n;
+  $('act').textContent = rolling ? 'กำลังจับ…' : s.shown ? 'เรียกคนถัดไป' : 'จับของขวัญ';
+  $('live').textContent = s.shown && !rolling ? (s.done === n ? 'จับครบทุกคนแล้ว สวัสดีปีใหม่' : s.names[p] + ' ได้ของขวัญจาก ' + s.names[s.from[p]]) : '';
+  s.order.forEach(function (q, i) {
+    item(i + 1, s.names[q] + (i < visible ? ' ได้ของจาก ' + s.names[s.from[q]] : ''), i === at ? 'now' : i < visible ? '' : 'wait');
+  });
+}
+function item(no, text, cls) {
+  var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+  li.className = cls; a.className = 'n'; a.textContent = no; b.textContent = text; li.append(a, b); $('list').append(li);
+}
+function counted() { $('count').textContent = parse($('names').value).length + ' คน'; }
+
+$('names').oninput = function () { s.text = this.value; $('err').hidden = true; counted(); save(); };
+$('clear').onclick = function () { s.text = ''; $('err').hidden = true; save(); render(); $('names').focus(); };
+$('setup').onsubmit = function (e) {
+  e.preventDefault();
+  var names = parse($('names').value), bad = problem(names);
+  $('err').hidden = !bad; $('err').textContent = bad;
+  if (bad) return;
+  s = { phase: 'draw', text: $('names').value, names: names, order: shuffle(names.length), from: match(names.length), done: 0, shown: false };
+  save(); render(); $('act').focus();
+};
+$('act').onclick = function () {
+  if (timer) return;
+  if (s.shown) { s.shown = false; save(); render(); return; }
+  var left = s.order.slice(s.done).map(function (p) { return s.names[s.from[p]]; });
+  s.done++; s.shown = true; save(); // saved before the animation: a reload cannot change the result
+  if (left.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) { render(); return; }
+  var k = 0;
+  timer = setInterval(function () {
+    if (++k > 22) { clearInterval(timer); timer = 0; render(); $('act').focus(); return; }
+    $('gift').textContent = left[k % left.length];
+  }, 85);
+  render();
+};
+$('reset').onclick = function () { $('tools').hidden = true; $('sure').hidden = false; $('no').focus(); };
+$('no').onclick = function () { $('sure').hidden = true; $('tools').hidden = false; $('reset').focus(); };
+$('yes').onclick = function () { clearInterval(timer); timer = 0; s.phase = 'setup'; s.names = []; s.order = []; s.from = []; s.done = 0; s.shown = false; save(); render(); };
+$('copy').onclick = function () {
+  var rows = s.order.slice(0, timer ? s.done - 1 : s.done).map(function (p, i) { return (i + 1) + '. ' + s.names[p] + ' ได้ของขวัญจาก ' + s.names[s.from[p]]; });
+  if (!rows.length) { $('copied').textContent = 'ยังไม่มีผลให้คัดลอก'; return; }
+  Promise.resolve().then(function () { return navigator.clipboard.writeText(rows.join('\n')); })
+    .then(function () { $('copied').textContent = 'คัดลอกแล้ว ' + rows.length + ' คน'; })
+    .catch(function () { $('copied').textContent = 'คัดลอกไม่ได้ ให้ลากเลือกรายชื่อด้านบนแทน'; });
+};
+// ---- names that people registered from LINE ----
+var API_URL = 'https://script.google.com/macros/s/AKfycbw0UXUI5Agi5Ja9JBE18AnihFBvRNgQuWeZurFJcKhvRTg-GlpsokzIAtjSOyoNnxdBRA/exec';
+var ready = window.liff ? liff.init({ liffId: '2013053865-RTEsJsH9' }) : Promise.reject(new Error('no liff'));
+function login() { sessionStorage.setItem('gift-pull', '1'); liff.login({ redirectUri: location.origin + location.pathname }); }
+function pull() {
+  $('pull').disabled = true; $('pulled').textContent = 'กำลังดึงรายชื่อ…';
+  return ready.then(function () {
+    if (!liff.isLoggedIn()) { login(); return; }
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'giftList', idToken: liff.getIDToken() || '' }) })
+      .then(function (r) { return r.json(); }).then(function (r) {
+        if (r.code === 'LOGIN') { liff.logout(); login(); return; }
+        if (!r.ok) throw new Error(r.error);
+        if (!r.names.length) { $('pulled').textContent = 'ยังไม่มีใครลงทะเบียนจาก LINE'; return; }
+        // registered names first; names typed by hand stay, the examples go
+        var typed = parse($('names').value).filter(function (n) { return n.indexOf('ตัวอย่าง ') !== 0 && r.names.indexOf(n) < 0; });
+        s.text = r.names.concat(typed).join('\n'); $('err').hidden = true; save(); render();
+        $('pulled').textContent = 'ดึงจาก LINE แล้ว ' + r.names.length + ' คน' + (typed.length ? ' และคงชื่อที่พิมพ์เอง ' + typed.length + ' คน' : '');
+      });
+  }).catch(function () { $('pulled').textContent = 'ดึงรายชื่อไม่ได้ กรุณาลองอีกครั้ง'; }).then(function () { $('pull').disabled = false; });
+}
+$('pull').onclick = pull;
+s = load() || s; render();
+ready.then(function () { if (sessionStorage.getItem('gift-pull')) { sessionStorage.removeItem('gift-pull'); if (s.phase === 'setup' && liff.isLoggedIn()) pull(); } }).catch(function () {});
+</script>
+</body>
+</html>
