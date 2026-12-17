@@ -108,6 +108,8 @@ function problem(names) {
   if (dup.length) return 'ชื่อซ้ำ: ' + dup.filter(function (x, i) { return dup.indexOf(x) === i; }).join(', ') + ' เติมนามสกุลหรือแผนกให้ต่างกัน';
   return names.length < 3 ? 'ต้องมีอย่างน้อย 3 คน' : '';
 }
+// Names to keep beside the LINE list: not an example, not registered now, and not from an earlier pull (those cancelled or renamed).
+function handTyped(box, before, now) { return box.filter(function (n) { return n.indexOf('ตัวอย่าง ') !== 0 && now.indexOf(n) < 0 && before.indexOf(n) < 0; }); }
 /*end*/
 var KEY = 'gift-draw-v1', $ = function (id) { return document.getElementById(id); };
 var SAMPLE = ['ตัวอย่าง มะลิ', 'ตัวอย่าง ต้นกล้า', 'ตัวอย่าง ใบบัว', 'ตัวอย่าง ภูผา', 'ตัวอย่าง น้ำหวาน', 'ตัวอย่าง ตะวัน'].join('\n');
@@ -150,13 +152,13 @@ function item(no, text, cls) {
 function counted() { $('count').textContent = parse($('names').value).length + ' คน'; }
 
 $('names').oninput = function () { s.text = this.value; $('err').hidden = true; counted(); save(); };
-$('clear').onclick = function () { s.text = ''; $('err').hidden = true; save(); render(); $('names').focus(); };
+$('clear').onclick = function () { s.text = ''; s.pulled = []; $('pulled').textContent = ''; $('err').hidden = true; save(); render(); $('names').focus(); };
 $('setup').onsubmit = function (e) {
   e.preventDefault();
   var names = parse($('names').value), bad = problem(names);
   $('err').hidden = !bad; $('err').textContent = bad;
   if (bad) return;
-  s = { phase: 'draw', text: $('names').value, names: names, order: shuffle(names.length), from: match(names.length), done: 0, shown: false };
+  s = { phase: 'draw', text: $('names').value, names: names, order: shuffle(names.length), from: match(names.length), done: 0, shown: false, pulled: s.pulled };
   save(); render(); $('act').focus();
 };
 $('act').onclick = function () {
@@ -194,11 +196,9 @@ function pull() {
       .then(function (r) { return r.json(); }).then(function (r) {
         if (r.code === 'LOGIN') { liff.logout(); login(); return; }
         if (!r.ok) throw new Error(r.error);
-        if (!r.names.length) { $('pulled').textContent = 'ยังไม่มีใครลงทะเบียนจาก LINE'; return; }
-        // registered names first; names typed by hand stay, the examples go
-        var typed = parse($('names').value).filter(function (n) { return n.indexOf('ตัวอย่าง ') !== 0 && r.names.indexOf(n) < 0; });
-        s.text = r.names.concat(typed).join('\n'); $('err').hidden = true; save(); render();
-        $('pulled').textContent = 'ดึงจาก LINE แล้ว ' + r.names.length + ' คน' + (typed.length ? ' และคงชื่อที่พิมพ์เอง ' + typed.length + ' คน' : '');
+        var typed = handTyped(parse($('names').value), s.pulled || [], r.names);
+        s.text = r.names.concat(typed).join('\n'); s.pulled = r.names; $('err').hidden = true; save(); render();
+        $('pulled').textContent = (r.names.length ? 'ดึงจาก LINE แล้ว ' + r.names.length + ' คน' : 'ตอนนี้ไม่มีใครลงทะเบียนจาก LINE') + (typed.length ? ' และคงชื่อที่พิมพ์เองไว้: ' + typed.join(', ') : '');
       });
   }).catch(function () { $('pulled').textContent = 'ดึงรายชื่อไม่ได้ กรุณาลองอีกครั้ง'; }).then(function () { $('pull').disabled = false; });
 }
